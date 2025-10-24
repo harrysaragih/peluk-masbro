@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PELUK MASBRO - Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --blue:#0b66b2;
+      --teal:#16a0a0;
+      --bg:#f7fbff;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent:#0ea5a4;
+    }
+    body{font-family:'Inter',system-ui,Arial; margin:0; background:var(--bg); color:#0f172a;}
+    header{background:white; padding:18px 28px; display:flex; align-items:center; gap:16px; box-shadow:0 2px 6px rgba(11,34,71,0.06);}
+    header img.logo{height:72px;}
+    header .title{font-weight:700; font-size:20px;}
+    .container{max-width:1100px; margin:20px auto; padding:16px;}
+    .grid{display:grid; grid-template-columns: 1fr 360px; gap:18px; align-items:start;}
+    .card{background:var(--card); padding:16px; border-radius:12px; box-shadow:0 1px 4px rgba(11,34,71,0.06);}
+    .hero{display:flex; gap:18px; align-items:center; padding:18px;}
+    .hero .left{flex:1}
+    .hero h1{margin:0; font-size:20px;}
+    .hero p{margin:6px 0 0; color:var(--muted);}
+    nav.buttons{display:flex; gap:8px; margin-top:12px;}
+    button.btn{background:var(--blue); color:white; border:none; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:600;}
+    button.secondary{background:transparent; color:var(--blue); border:1px solid rgba(11,102,178,0.12);}
+    .table-wrap{overflow:auto; max-height:420px;}
+    table{width:100%; border-collapse:collapse; font-size:14px;}
+    th, td{padding:8px 10px; text-align:left; border-bottom:1px solid #eef2f6;}
+    th{background:#fbfdff; position:sticky; top:0;}
+    .chart-wrap{height:260px;}
+    iframe.form-frame{width:100%; height:650px; border:0;}
+    footer{text-align:center; color:var(--muted); margin:18px 0; font-size:13px;}
+    @media(max-width:900px){
+      .grid{grid-template-columns:1fr;}
+      header img.logo{height:56px;}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="KKKP.jpg" alt="KKP Logo" class="logo">
+    <div style="flex:1">
+      <div class="title">PELUK MASBRO</div>
+      <div style="color:var(--muted); font-size:13px;">Pelayanan Ukur Masyarakat Brondong - Dashboard</div>
+    </div>
+    <img src="PELUK MASBRO.png" alt="PELUK MASBRO Logo" class="logo" style="height:72px;">
+  </header>
+
+  <div class="container">
+    <div class="hero card">
+      <div class="left">
+        <h1>Selamat datang di PELUK MASBRO</h1>
+        <p>Dashboard interaktif menampilkan data pengukuran kapal secara real-time. Gunakan tombol di samping untuk navigasi cepat.</p>
+        <div class="buttons">
+          <button class="btn" onclick="scrollToSection('dashboard')">Buka Dashboard</button>
+          <button class="btn secondary" onclick="scrollToSection('form')">Isi Form Pengukuran</button>
+          <button class="btn secondary" onclick="refreshData()">Refresh Data</button>
+        </div>
+      </div>
+      <div>
+        <img src="PELUK MASBRO.png" alt="logo" style="height:120px;">
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <section id="dashboard" class="card" style="margin-bottom:18px">
+          <h3>Monitoring Data Pengukuran Kapal</h3>
+          <p style="color:var(--muted); margin-top:6px;">Data diambil langsung dari Google Spreadsheet publik. Pastikan spreadsheet telah di-publish ke web.</p>
+          <div style="display:flex; gap:12px; margin-top:12px; align-items:center;">
+            <div style="flex:1;">
+              <strong>Total Record: </strong><span id="total-count">-</span>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <div style="font-size:13px; color:var(--muted)">Last update:</div>
+              <div id="last-update" style="font-weight:600"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="chart-wrap card">
+            <canvas id="comboChart"></canvas>
+          </div>
+
+          <div style="margin-top:12px" class="table-wrap card">
+            <table id="dataTable">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Tanggal</th>
+                  <th>Nama Kapal</th>
+                  <th>Panjang (m)</th>
+                  <th>Lebar (m)</th>
+                  <th>GT</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="analysis" class="card" style="margin-bottom:18px">
+          <h3>Ringkasan Analisis</h3>
+          <ul id="insights" style="color:var(--muted);"></ul>
+        </section>
+
+      </div>
+
+      <aside>
+        <div class="card" style="margin-bottom:18px;">
+          <h4>Form Pengukuran (Embed)</h4>
+          <p style="color:var(--muted); margin-top:6px;">Gunakan form ini untuk mengirim data pengukuran baru. Data akan masuk ke spreadsheet secara otomatis.</p>
+          <iframe class="form-frame" src="https://docs.google.com/forms/d/e/1FAIpQLSdZ0W7N_9cl_RegoE94iPbc59SLJOkK-ruBqQbH27b7OKNZXg/viewform?embedded=true"></iframe>
+        </div>
+
+        <div class="card">
+          <h4>Petunjuk Cepat</h4>
+          <ol style="color:var(--muted); padding-left:18px;">
+            <li>Pastikan spreadsheet dipublish (File → Publish to the web).</li>
+            <li>Gunakan tombol Refresh jika data tidak tampil.</li>
+            <li>Form di kanan akan menambahkan data ke sheet (harap tunggu beberapa detik untuk sinkron).</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      Dibuat untuk PELUK MASBRO — PPN Brondong. File: peluk_masbro_hmsaragih.html
+    </footer>
+  </div>
+
+<script>
+const csvUrl = 'https://docs.google.com/spreadsheets/d/1O5OC4MNhyxN6bYfsHZIzUSylK_TOGl6f1wC9fBtS83M/export?format=csv&gid=0';
+let chart = null;
+
+function fetchAndRender(){
+  document.getElementById('last-update').textContent = new Date().toLocaleString();
+  Papa.parse(csvUrl, {
+    download: true,
+    header: true,
+    skipEmptyLines: true,
+    complete: function(results) {
+      const data = results.data;
+      renderTable(data);
+      renderChart(data);
+      renderInsights(data);
+      document.getElementById('total-count').textContent = data.length;
+    },
+    error: function(err){
+      console.error(err);
+      alert('Gagal memuat data spreadsheet. Pastikan spreadsheet dapat diakses publik dan telah publish to web.');
+    }
+  });
+}
+
+function renderTable(data){
+  const tbody = document.querySelector('#dataTable tbody');
+  tbody.innerHTML = '';
+  data.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    const no = idx + 1;
+    const tanggal = row['Tanggal'] || row['tanggal'] || row['Date'] || '';
+    const nama = row['Nama Kapal'] || row['Nama_kapal'] || row['Nama'] || row['nama kapal'] || '';
+    const panjang = row['Panjang (m)'] || row['Panjang'] || row['panjang'] || '';
+    const lebar = row['Lebar (m)'] || row['Lebar'] || row['lebar'] || '';
+    const gt = row['GT'] || row['Gt'] || row['gt'] || '';
+
+    tr.innerHTML = `
+      <td style="text-align:center">${no}</td>
+      <td>${tanggal}</td>
+      <td>${nama}</td>
+      <td style="text-align:right">${panjang}</td>
+      <td style="text-align:right">${lebar}</td>
+      <td style="text-align:right">${gt}</td>
+      <td>${row['Keterangan'] || ''}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderChart(data){
+  const labels = data.map((r,i)=> r['Nama Kapal'] || r['Nama'] || ('Kapal '+(i+1)));
+  const gtValues = data.map(r => Number((r['GT']||r['gt']||'0').replace(',','.')) || 0);
+  const panjangValues = data.map(r => Number((r['Panjang (m)']||r['Panjang']||'0').replace(',','.')) || 0);
+
+  const ctx = document.getElementById('comboChart').getContext('2d');
+  if(chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'GT',
+          data: gtValues,
+          backgroundColor: 'rgba(11,102,178,0.75)',
+          yAxisID: 'y',
+        },
+        {
+          type: 'line',
+          label: 'Panjang (m)',
+          data: panjangValues,
+          borderColor: 'rgba(16,160,160,0.95)',
+          tension: 0.25,
+          fill: false,
+          yAxisID: 'y1',
+        }
+      ]
+    },
+    options: {
+      responsive:true,
+      interaction: {
+        mode: 'index',
+        intersect: false,
+      },
+      scales: {
+        y: {
+          type: 'linear',
+          position: 'left',
+          title: {display:true, text:'GT'},
+        },
+        y1: {
+          type: 'linear',
+          position: 'right',
+          grid: { drawOnChartArea: false },
+          title: {display:true, text:'Panjang (m)'},
+        }
+      },
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { enabled:true }
+      }
+    }
+  });
+}
+
+function renderInsights(data){
+  const ul = document.getElementById('insights');
+  ul.innerHTML = '';
+  if(data.length===0){ ul.innerHTML='<li>Tidak ada data.</li>'; return; }
+  const total = data.length;
+  const gtValues = data.map(r => Number((r['GT']||r['gt']||'0').replace(',','.')) || 0);
+  const panjangValues = data.map(r => Number((r['Panjang (m)']||r['Panjang']||'0').replace(',','.')) || 0);
+  const avgGT = (gtValues.reduce((a,b)=>a+b,0)/Math.max(1,gtValues.length)).toFixed(2);
+  const avgP = (panjangValues.reduce((a,b)=>a+b,0)/Math.max(1,panjangValues.length)).toFixed(2);
+  const latest = data[data.length-1];
+  ul.innerHTML = `
+    <li>Total records: <strong>${total}</strong></li>
+    <li>Rata-rata GT: <strong>${avgGT}</strong></li>
+    <li>Rata-rata Panjang: <strong>${avgP} m</strong></li>
+    <li>Entry terakhir: <strong>${latest['Nama Kapal']||latest['Nama']||'–'}</strong> (${latest['Tanggal']||''})</li>
+  `;
+}
+
+function scrollToSection(id){
+  document.getElementById(id).scrollIntoView({behavior:'smooth'});
+}
+
+function refreshData(){
+  fetchAndRender();
+}
+
+window.onload = function(){
+  fetchAndRender();
+};
+</script>
+
+</body>
+</html>
